@@ -100,6 +100,7 @@ footer{grid-area:foot;color:var(--dim);font-size:12px;display:flex;flex-wrap:wra
 #body *,#list *{touch-action:pan-y}
 #find{margin:10px 14px;height:48px;padding:0 12px;font-size:16px;background:none;border:1px solid var(--line);border-radius:4px;-webkit-user-select:text;user-select:text}
 #find::placeholder{color:var(--dim);opacity:1}
+#list{grid-auto-rows:max-content}
 #list button{text-align:left;padding:10px 12px;line-height:1.35}
 #list b{display:block;font-size:15px}
 #list span{color:var(--dim);font-size:12px}
@@ -345,8 +346,11 @@ const CARS = {
     header: [0.48, 0.52, 0.50, 0.55, 0.53, 0.49, 0.54, 0.51], collector: [1.25, 1.31], crossover: 0.22, crossArea: 0.9,
     muffler: [0.62, 0.64], mufflerArea: 4.2, tail: [0.55, 0.57], cylGain: [1.0, 0.96, 1.03, 0.98, 1.02, 0.97, 1.01, 0.985],
     intake: [[210, 2.0, 0.9], [430, 1.8, 0.5], [950, 1.6, 0.25]],
+    /* Bancs inégaux à l'arrière (les ordres impairs du crossplane ne s'annulent plus) et ralenti irrégulier : écart aléatoire
+       d'un cycle à l'autre, puis écart propre à chaque cylindre. Calés sur le ralenti accéléré (920 à 1010 tr/min) d'une vidéo de S550. ESTIMATION */
+    bankMix: 0.6, idleRough: { cycle: 0.18, cyl: [0.06, -0.23, 0.05, -0.05, 0.19, -0.03, -0.19, 0.22] },
     valveLoss: [0.62, 0.82], valveCut: [1400, 2800], bypass: 0.32, tailNoise: 0.9, subLevel: 1.0, valveGain: [1, 1.25],
-    voices: [[85, 1.0, 2.2, 2.4], [165, 1.4, 2.6, 3.2], [290, 1.6, 1.4, 2.4], [2200, 0.6, -0.3, -0.25]],
+    voices: [[85, 1.0, 2.2, 2.4], [120, 3, 5, 3.5], [165, 1.4, 2.6, 3.2], [290, 1.6, 1.4, 2.4], [2200, 0.6, -0.3, -0.25]],
     valveAuto: [3400, 0.45, 2900, 0.22],
     gears: [3.657, 2.430, 1.686, 1.315, 1.0, 0.651], final: 3.55,
     tank: 61, mass: 1680, cd: 0.35, area: 2.3, wheelR: 0.340,
@@ -399,22 +403,89 @@ const CARS = {
     camRpm: 99999, camName: '', camLoss: [0, 0], camSpan: 900, freeTh: 0.45,
     turbo: { boost: 1.25, flow: 0.235, up: 0.45, down: 0.9, whine: 0.015, dump: 0 },     // géométrie variable, pas de décharge audible
     /* Diesel : pas de papillon, la pédale dose le gazole. droop : baisse du dosage avec le régime à pédale constante.
-       knock : claquement de combustion, niveau, avance de la pré-injection (degrés), puis résonances du bloc [Hz, Q, gain],
-       calées sur le ralenti de deux vidéos de K9K */
-    diesel: { droop: 0.6, level: 0.3, pilot: 14, floor: 0.05,
-      knock: [[130, 1.2, 1.76], [240, 1.4, 3.1], [520, 1.4, 2.1], [820, 1.6, 2.2], [1500, 1.2, 0.97], [2700, 1.2, 0.54], [4900, 1.2, 0.43], [8300, 1.0, 0.17]] },
+       knock : claquement de combustion, niveau, avance de la pré-injection (degrés), puis résonances du bloc [Hz, Q, gain].
+       ticks : bruits mécaniques entre deux combustions [degrés après l'allumage, niveau]. vary : écart d'un choc à l'autre ;
+       noise : part de bruit ; fade : baisse avec le régime. Calé sur le ralenti (800 tr/min) d'un tracteur John Deere 5820, 4 cylindres turbo diesel */
+    diesel: { droop: 0.6, level: 0.3, pilot: 14, floor: 0.05, noise: 0.4, fade: 0.3, vary: 0.45,
+      ticks: [[31,0.4],[66,0.65],[97,0.5],[126,0.6],[158,0.4]],
+      knock: [[215,5.4,9.61],[335,7.2,5.1],[470,10.8,10.73],[610,16.2,16.26],[745,19.8,16.22],[905,21.6,11.62],[1090,21.6,10.46],[1310,19.8,8.57],[1610,18,7.55],[2050,14.4,6.4],[2600,12.6,4.78],[3300,9,3.6],[4400,5.4,0.77],[6300,3.6,0.37],[8600,2.7,0.08]] },
     header: [0.24, 0.21, 0.22, 0.25], collector: [0.60, 0.62], crossover: 0.06, crossArea: 2.2,
     muffler: [0.72, 0.74], mufflerArea: 4.4, tail: [0.45, 0.46], cylGain: [1.0, 0.95, 1.04, 0.98],
     intake: [[190, 1.8, 0.7], [460, 1.8, 0.5], [1000, 1.5, 0.35]],
     valveLoss: [0.52, 0.72], valveCut: [900, 2000], bypass: 0.25, tailNoise: 1.0, subLevel: 0.8, valveGain: [1, 1.25],
-    voices: [[95, 1.0, 1.4, 1.6], [190, 1.5, 1.2, 1.8], [380, 1.6, 0.6, 1.2], [2400, 0.6, -0.3, -0.25]],
+    idleRough: { cycle: 0.14, cyl: [0.12, -0.16, 0.15, -0.11] },
+    voices: [[62, 1.6, 2.2, 1.4], [95, 1.0, 1.4, 1.6], [190, 1.5, 1.2, 1.8], [380, 1.6, 0.6, 1.2], [2400, 0.6, -0.3, -0.25]],
     valveAuto: [2800, 0.6, 2300, 0.3],
     gears: [3.727, 1.947, 1.323, 0.975, 0.763, 0.638], final: 3.9,                       // boîte TL4, une seule source, cohérente avec 185 km/h à 3900
     tank: 60, mass: 1330, cd: 0.32, area: 2.2, wheelR: 0.311,                            // 1225 à 1280 kg à vide, plus le conducteur ; 195/65 R15
     rearShare: 0.62, cgH: -0.55, wheelbase: 2.625, mu: 1.15, wheelJ: 1.8, crr: 0.012, driveEff: 0.93,   // traction : essieu avant, délesté à l'accélération (cgH négatif)
     shaftK: 10000, lash: 0.12, clutchMax: 400, launchRpm: 1200,
     meshTeeth: [11, 19, 25, 30, 34, 37], ringTeeth: 43,
-    exhaustLevel: 9, intakeLevel: 0.7, mechLevel: 0.10, pops: 0
+    exhaustLevel: 11, intakeLevel: 0.7, mechLevel: 0.10, pops: 0
+  },
+  m3e92: {
+    name: 'BMW M3 (E92)', short: 'BMW M3 E92', tags: 'v8 8 cylindres crossplane atmosphérique s65 allemande coupé 2007 4.0', intro: 'Un V8 atmosphérique',
+    layout: 'vee', tips: 4,
+    sub: 'S65B40, V8 crossplane atmosphérique, 3999\u00a0cm³, 420\u00a0ch',
+    cyl: 8, displacement: 3.999e-3, bore: 92, stroke: 75.2, compression: 12,
+    order: [1, 5, 4, 8, 7, 2, 6, 3], fireAngles: [0, 90, 180, 270, 360, 450, 540, 630],   // ordre propre au S65 (document de formation BMW)
+    bank: [0, 0, 0, 0, 1, 1, 1, 1],
+    redline: 8400, tachMax: 9000, limiterDrop: 140, inertia: 0.14,                       // ESTIMATIONS sauf rupteur
+    idle: 780,                          // mesuré sur un enregistrement
+    // Officiels : 400 Nm à 3900, 420 ch à 8300 (355 Nm). Reste : ESTIMATION
+    torqueRpm: [0, 1000, 2000, 3000, 3900, 5000, 6000, 7000, 7700, 8300, 8600, 9200],
+    torqueNm: [190, 285, 342, 380, 400, 393, 390, 384, 374, 355, 335, 220],
+    friction: [16, 34, 14], throttleFlow: [0.70, 3.6], manifoldVolume: 2.8e-3,           // huit papillons individuels
+    camRpm: 99999, camName: '', camLoss: [0, 0], camSpan: 900, freeTh: 0.55,             // double VANOS continu : pas de seuil audible
+    /* ESTIMATIONS jusqu'à valveAuto. Seul le corps du son au ralenti (gain fermé) est calé sur un enregistrement ;
+       le gain ouvert et les hauts régimes n'ont pas été comparés à une vraie voiture */
+    header: [0.42, 0.46, 0.44, 0.48, 0.47, 0.43, 0.475, 0.45], collector: [1.05, 1.10], crossover: 0.20, crossArea: 0.9,
+    muffler: [0.55, 0.57], mufflerArea: 4.3, tail: [0.40, 0.42], cylGain: [1.0, 0.97, 1.025, 0.985, 1.015, 0.975, 1.01, 0.985],
+    intake: [[260, 2.0, 1.0], [560, 2.0, 0.8], [1250, 1.6, 0.45]],
+    valveLoss: [0.62, 0.82], valveCut: [2000, 4000], bypass: 0.42, tailNoise: 0.5, subLevel: 0.45, valveGain: [1, 1.25],
+    bankMix: 0.05, idleRough: { cycle: 0.125, cyl: [0.124, -0.038, -0.068, 0.138, -0.136, 0.062, 0.045, -0.127] },     // irrégularité du ralenti, calée sur l'enregistrement
+    voices: [[144, 6, 3, 2.4], [476, 0.9, 3.5, 1.7], [564, 0.9, 3.4, 1.4], [1041, 1.4, 2, 1.2], [4406, 0.5, -0.8, -0.45]],
+    valveAuto: [4000, 0.45, 3400, 0.22],
+    gears: [4.055, 2.396, 1.582, 1.192, 1.0, 0.872], final: 3.846,
+    tank: 63, mass: 1655, cd: 0.31, area: 2.17, wheelR: 0.325,                           // surface frontale : ESTIMATION ; 265/40 R18 sous charge
+    rearShare: 0.49, cgH: 0.48, wheelbase: 2.761, mu: 1.48, wheelJ: 2.7, crr: 0.013, driveEff: 0.93,   // ESTIMATIONS sauf empattement
+    shaftK: 16000, lash: 0.10, clutchMax: 620, launchRpm: 3600,
+    meshTeeth: [11, 16, 21, 24, 27, 29], ringTeeth: 41,
+    exhaustLevel: 6, intakeLevel: 1.4, mechLevel: 0.09, pops: 0.35
+  },
+  golf4tdi: {
+    name: 'Volkswagen Golf IV 1.9 TDI 130', short: 'VW Golf IV 1.9 TDI', tags: '4 cylindres en ligne diesel turbo asz injecteur pompe pd allemande vw golf 4 tdi 2001', intro: 'Un 4 cylindres diesel',
+    layout: 'inline', tips: 1,
+    sub: 'ASZ, 4 en ligne turbo diesel, 1896\u00a0cm³, 130\u00a0ch',
+    cyl: 4, displacement: 1.896e-3, bore: 79.5, stroke: 95.5, compression: 19,
+    order: [1, 3, 4, 2], fireAngles: [0, 180, 360, 540],
+    bank: [0, 1, 1, 0],
+    redline: 4900, tachMax: 6000, limiterDrop: 100, idle: 830, inertia: 0.24,            // ralenti mesuré sur l'enregistrement d'une Passat ; reste : ESTIMATIONS
+    // À pleine pression. Officiels : 310 Nm à 1900, 96 kW à 4000 (229 Nm). Reste : ESTIMATION
+    torqueRpm: [0, 1000, 1500, 1900, 2300, 2700, 3100, 3500, 4000, 4500, 5000, 5400],
+    torqueNm: [165, 200, 272, 310, 306, 294, 276, 254, 229, 180, 95, 0],
+    friction: [17, 23, 18], throttleFlow: [0.70, 2.8], manifoldVolume: 3.0e-3,
+    camRpm: 99999, camName: '', camLoss: [0, 0], camSpan: 900, freeTh: 0.45,
+    turbo: { boost: 1.35, flow: 0.25, up: 0.45, down: 0.9, whine: 0.022, dump: 0 },     // géométrie variable, pas de décharge audible
+    /* Injecteurs-pompes : claquement calé sur une vraie 1.9 TDI (Passat B5 reprogrammée), au ralenti et à 1065 tr/min.
+       À pleine charge : ESTIMATION. Champs décrits dans megane */
+    diesel: { droop: 0.6, level: 0.3, pilot: 14, floor: 0.05, noise: 0.4, fade: 0.55, vary: 0.4,
+      ticks: [[31,0.4],[66,0.65],[97,0.5],[126,0.6],[158,0.4]],
+      knock: [[200,5.4,15.77],[300,7.2,5.84],[430,10.8,3.36],[560,16.2,4.5],[690,19.8,3.17],[850,21.6,2.28],[1040,21.6,2.09],[1260,19.8,2.7],[1570,18,4.19],[1980,14.4,3.92],[2500,12.6,2.01],[3200,9,1.62],[4300,5.4,0.38],[6100,3.6,0.08],[8600,2.7,0.02]] },
+    header: [0.24, 0.21, 0.22, 0.25], collector: [0.60, 0.62], crossover: 0.06, crossArea: 2.2,
+    muffler: [0.72, 0.74], mufflerArea: 4.4, tail: [0.45, 0.46], cylGain: [1.0, 0.95, 1.04, 0.98],
+    intake: [[190, 1.8, 0.7], [460, 1.8, 0.5], [1000, 1.5, 0.35]],
+    valveLoss: [0.52, 0.72], valveCut: [900, 2000], bypass: 0.25, tailNoise: 1.0, subLevel: 0.8, valveGain: [1, 1.25],
+    idleRough: { cycle: 0.12, cyl: [0.07, -0.1, 0.09, -0.06] },
+    voices: [[122, 1.1, 3.4, 3.2], [190, 1.5, 0.8, 1.2], [380, 1.6, 0.6, 1.2], [2400, 0.6, -0.3, -0.25]],
+    valveAuto: [2800, 0.6, 2300, 0.3],
+    // Boîte 02M, code ERF, manuel d'atelier. Deux ponts : 3,238 (1re à 4e) et 2,615 (5e, 6e), ramenés ici au premier
+    gears: [3.769, 2.087, 1.324, 0.977, 0.787, 0.657], final: 3.238,
+    tank: 55, mass: 1340, cd: 0.31, area: 2.11, wheelR: 0.311,                           // Cx et surface : ESTIMATIONS ; 195/65 R15
+    rearShare: 0.62, cgH: -0.55, wheelbase: 2.511, mu: 1.15, wheelJ: 1.8, crr: 0.012, driveEff: 0.93,   // traction : essieu avant, délesté à l'accélération (cgH négatif)
+    shaftK: 10000, lash: 0.12, clutchMax: 480, launchRpm: 1200,
+    meshTeeth: [13, 23, 34, 43, 40, 43], ringTeeth: 68,
+    exhaustLevel: 11, intakeLevel: 0.7, mechLevel: 0.10, pops: 0
   }
 };
 
@@ -436,7 +507,7 @@ function engineCore(SR, car) {
     WANDER = 23, REVS = 24, DC1 = 25, DC2 = 26, DC3 = 27, DC4 = 28, LG = 29, PK = 30, ENV = 31, MT = 32, MTF = 33,
     XP = 34, POPN = 35, HP1 = 36, LASTT = 37, TT = 38, HISS = 39, NL = 40, BL = 41, OUTPK = 42, FLOW = 43, NPREV = 44, IDT = 45, CMP = 46, FRAC = 47, RND = 48,
     V = 49, WW = 50, PSI = 51, TC = 52, SHT = 53, CLU = 54, VAL = 55, AX = 56, SLIP = 57, BRK = 58, GR = 59, WP1 = 60, WP2 = 61, WF1 = 62, WF2 = 63,
-    GUST = 64, CLK = 65, BT = 66, CT = 67, CLP = 68, WHA = 69, REFT = 70, BYP = 71, BYG = 72, MLS = 73, WIN = 74, ROA = 75, SQL = 76, MXG = 77, TCF = 78, DRV = 79, HIS2 = 80, WS = 81, BOE = 82, WHP = 83, TWH = 84, TWA = 85, COLD = 86, FUEL = 87, LPH = 88, CTH = 89, CI = 90, DOSE = 91, KN = 92, KNT = 93, KLP = 94;
+    GUST = 64, CLK = 65, BT = 66, CT = 67, CLP = 68, WHA = 69, REFT = 70, BYP = 71, BYG = 72, MLS = 73, WIN = 74, ROA = 75, SQL = 76, MXG = 77, TCF = 78, DRV = 79, HIS2 = 80, WS = 81, BOE = 82, WHP = 83, TWH = 84, TWA = 85, COLD = 86, FUEL = 87, LPH = 88, CTH = 89, CI = 90, DOSE = 91, KN = 92, KNT = 93, KLP = 94, SBD = 95, SBE = 96, KNI = 97, KNG = 98;
   const st = new Int32Array(16);
   const RUN = 0, CUT = 1, LIM = 2, IGN = 3, WPOS = 4, CNT = 5, LAP = 6, SEED = 7, GEAR = 8, NEXT = 9, SHP = 10, LOCK = 11, VO = 12, DOWN = 13, ARM = 14;
   /* pressions rapportées à la pleine suralimentation : 1 = pression maxi, PA = atmosphère (1 sans turbo) */
@@ -486,7 +557,7 @@ function engineCore(SR, car) {
   const tip = new Float64Array(B), a1 = new Float64Array(B), m1 = new Float64Array(B), jc = new Float64Array(B);
   const YC = 1.8, YM = YC * car.mufflerArea, YT = 1.3, YX = car.crossArea;
   const pole = f => 1 - Math.exp(-2 * PI * Math.min(f, SR * 0.45) / SR);
-  const kSteep = 2.6 * SR / 48000, kTip = pole(1000), kValve = pole(5200), kHiss = pole(2600), kPopN = Math.exp(-1 / (0.0035 * SR));
+  const kSteep = 2.6 * SR / 48000, kTip = pole(1000), kValve = pole(5200), kHiss = pole(2600), kPopN = Math.exp(-1 / (0.0035 * SR)), kSbd = pole(170);
 
   /* --- filtres d'état variable (TPT) --- */
   const NV0 = 13, NVO = car.voices.length, F2 = NV0 + NVO, NF = F2 + 6, NT = NF + (dz ? dz.knock.length : 0), s1 = new Float64Array(NT), s2 = new Float64Array(NT), fg = new Float64Array(NT), fk = new Float64Array(NT), fa = new Float64Array(NT),
@@ -505,7 +576,7 @@ function engineCore(SR, car) {
   mk(F2, 430, 0.8); mk(F2 + 1, 118, 1.4); mk(F2 + 2, 420, 0.45); mk(F2 + 3, 240, 0.6); mk(F2 + 4, 930, 14); mk(F2 + 5, 2300, 0.9);   // caisse, bourdonnement, vent, roulement, crissement
   const vg = new Float64Array(NVO), kg = new Float64Array(NT - NF);
   for (let i = 0; i < NT - NF; i++) { const k = dz.knock[i]; mk(NF + i, k[0], k[1]); kg[i] = k[2] * fk[NF + i]; }
-  const kKn = Math.exp(-1 / (0.0022 * SR)), kKnT = Math.exp(-1 / (0.0085 * SR)), kKlp = pole(1600), PIL = dz ? FIRE - dz.pilot : 0;
+  const kKn = Math.exp(-1 / (0.0022 * SR)), kKnT = Math.exp(-1 / (0.0085 * SR)), kKlp = pole(1600), PIL = dz ? FIRE - dz.pilot : 0, TKN = dz ? dz.ticks.length : 0, tka = new Float64Array(TKN), tkg = new Float64Array(TKN); for (let i = 0; i < TKN; i++) { tka[i] = (FIRE + dz.ticks[i][0]) % 720; tkg[i] = dz.ticks[i][1]; }
 
   /* --- saturation suréchantillonnée ×2 --- */
   const os = new Float64Array(4 * 6), sx = new Float64Array(4), sy = new Float64Array(4);
@@ -713,17 +784,18 @@ function engineCore(SR, car) {
   }
 
   /* claquement diesel : front de pression de la combustion, irrégulier d'un cycle à l'autre, adouci quand le turbo souffle */
-  function knock(c, g) {
-    rnd(); const k = g * (1 + 0.22 * z[RND]) * car.cylGain[c] * (0.8 + 0.7 * z[FILL]) * (1 - 0.3 * z[WS]) * (1 + 0.3 * z[COLD]);
-    z[KN] += k; z[KNT] += 0.4 * k;
+  function knock(c) {                       // niveau dans z[KNG] : un nombre à virgule passé en paramètre allouerait de la mémoire
+    rnd(); const k = z[KNG] * (1 + dz.vary * z[RND]) * car.cylGain[c] * (0.8 + 0.7 * z[FILL]) * (1 - 0.3 * z[WS]) * (1 + 0.3 * z[COLD]) * (1 - dz.fade * Math.min(1, z[W] * RPM / car.redline));
+    z[KN] += k; z[KNT] += 0.4 * k; z[KNI] += k;
   }
 
   /* allumage du cylindre c : décide de la combustion */
   function fire(c) {
     const lit = st[IGN] && !st[CUT] && !st[LIM];
-    rnd(); const v = 1 + z[RND] * (0.025 + 0.03 * (1 - z[FILL]));               // 2 à 5 % entre cycles
+    const ir = car.idleRough, k = ir ? sst((1900 - z[W] * RPM) / 1000) : 0;      // irrégularité du ralenti : entière sous 900 tr/min, nulle dès 1900
+    rnd(); const v = (1 + z[RND] * (0.025 + 0.03 * (1 - z[FILL]) + (ir ? k * ir.cycle : 0))) * (ir ? 1 + k * ir.cyl[c] : 1);      // 2 à 5 % entre cycles
     chg[c] = dz ? z[DOSE] : z[VE] * z[P];
-    if (dz) knock(c, lit ? 1 : 0.06);
+    if (dz) { z[KNG] = lit ? 1 : 0.06; knock(c); }
     burn[c] = lit ? IND * chg[c] * v * z[TRIM] * z[TCF] : 0;
     amp[c] = lit ? v : -1;
     /* rendement dégradé à faible charge et bas régime ; mélange enrichi à pleine charge et à froid. ESTIMATIONS */
@@ -771,8 +843,9 @@ function engineCore(SR, car) {
       /* cylindres et collecteurs individuels */
       for (let c = 0; c < cylN; c++) {
         let q = ph[c] + dth;
-        if (dz && q >= PIL && ph[c] < PIL && z[DOSE] > 0) knock(c, 0.45);      // pré-injection
+        if (dz && q >= PIL && ph[c] < PIL && z[DOSE] > 0) { z[KNG] = 0.45; knock(c); }      // pré-injection
         if (q >= FIRE && ph[c] < FIRE) fire(c);
+        if (dz) for (let i = 0; i < TKN; i++) if (q >= tka[i] && ph[c] < tka[i] && z[W] > 1) { z[KNG] = tkg[i]; knock(c); }      // soupapes, injecteurs, pistons : le claquement ne s'arrête jamais
         if (q >= 720) { q -= 720; ph[c] = q; z[FRAC] = q / dth; exhaust(c); } else age[c] += 1;
         ph[c] = q;
         let src = 0; const x = age[c] * itau[c];
@@ -826,14 +899,17 @@ function engineCore(SR, car) {
       fx[3] = tk * wn * (0.35 + 0.35 * rn) + nh * rn * 0.12; svf(3, 4);
       let mech = fb[3] * (z[W] > 1 ? 1 : 0);
       if (z[SG] > 1e-3) {
-        z[SPH] += z[W] / (2 * PI) * 132 / SR; if (z[SPH] >= 1) z[SPH] -= 1;
-        const a = Math.sin(2 * PI * z[SPH]); mech += z[SG] * (1.5 * a + 0.9 * a * Math.abs(a) + 0.7 * nh) * (0.8 + 0.4 * Math.sin(z[ANG] * PI / 60)) * Math.min(1, z[W] / 12);
+        /* démarreur : grognement haché par les compressions, engrenage discret. Sa roue libre l'empêche de suivre le moteur quand il s'emballe */
+        z[SPH] += (z[W] < 28 ? z[W] : 28) / (2 * PI) * 132 * (1 + 0.5 * z[GUST]) / SR; if (z[SPH] >= 1) z[SPH] -= 1;
+        const t = 2 * PI * z[SPH], q = 0.5 + 0.5 * Math.cos(z[ANG] * PI * N / 360), k = q * q * q, a = Math.sin(t) + 0.8 * Math.sin(2 * t + 1) + 0.6 * Math.sin(3 * t + 2);
+        z[SBD] += (wn - z[SBD]) * kSbd; z[SBE] += (z[SBD] - z[SBE]) * kSbd;      // souffle grave des compressions
+        mech += z[SG] * (0.22 * a * (0.35 + k) + 0.9 * nh * (0.2 + k) + 40 * z[SBE] * (0.12 + k)) * Math.min(1, z[W] / 12);
       }
 
-      /* claquement de combustion : bouffée de bruit large, colorée par les résonances du bloc */
+      /* claquement de combustion : choc bref, coloré par les résonances du bloc */
       let clat = 0;
       if (dz) {
-        z[KN] *= kKn; z[KNT] *= kKnT; const x = wn * (z[KN] + z[KNT] + dz.floor * (z[W] > 1 ? 0.5 + 3 * rn : 0));
+        z[KN] *= kKn; z[KNT] *= kKnT; const hit = z[KNI] * 0.4; z[KNI] -= hit; const x = 4.2 * hit + wn * (dz.noise * (z[KN] + z[KNT]) + dz.floor * (z[W] > 1 ? 0.5 + rn : 0));      // choc qui fait sonner le bloc, plus un peu de bruit : du bruit seul s'entend comme une saturation
         for (let i = NF; i < NT; i++) fx[i] = x; svf(NF, NT);
         for (let i = NF; i < NT; i++) clat += fb[i] * kg[i - NF];
         /* plein spectre capot ouvert (écoute « Moteur ») ; ailleurs, plus lointain et moins aigu */

@@ -15,6 +15,8 @@ Monte le son, touche l'écran pour démarrer, puis dose les gaz en glissant le p
 | Ford Mustang GT (2015) | Coyote, V8 crossplane atmosphérique | 4951 cm³ | 435 ch | 7000 tr/min |
 | Toyota Supra Turbo (JZA80) | 2JZ-GTE, 6 en ligne turbo | 2997 cm³ | 330 ch | 6800 tr/min |
 | Renault Mégane II 1.5 dCi 105 | K9K 732, 4 en ligne turbo diesel | 1461 cm³ | 106 ch | 4800 tr/min |
+| BMW M3 (E92) | S65B40, V8 crossplane atmosphérique | 3999 cm³ | 420 ch | 8400 tr/min |
+| Volkswagen Golf IV 1.9 TDI 130 | ASZ, 4 en ligne turbo diesel à injecteurs-pompes | 1896 cm³ | 130 ch | 4900 tr/min |
 
 Tous ont une boîte à six rapports. Les valeurs non officielles (inertie, frottements, longueurs d'échappement, etc.) sont marquées `ESTIMATION` dans le code.
 
@@ -89,3 +91,7 @@ Ajoute un objet à `CARS` dans `index.html`, en partant du véhicule le plus pro
 ## Crédit
 
 Inspiré de [keir.is/revving](https://keir.is/revving).
+
+Le ralenti de la Ford Mustang GT est réglé d'après [Ford Mustang GT (S550) - engine and exhaust sound](https://commons.wikimedia.org/wiki/File:Ford_Mustang_GT_(S550)_-_engine_and_exhaust_sound_(YouTube_2ceiDjGgpI8).opus), par Cestni dirkač, sous licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+Le timbre de la BMW M3 E92 est réglé d'après l'enregistrement de ralenti de [2008 BMW M3 E92 s65 V8 Exhaust Sound Recordings](https://archive.org/details/2008-bmw-m3-e92-s65-exhaust-sound-recordings), par Nate Lee, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le claquement diesel de la Renault Mégane est réglé d'après [le tracteur John Deere 5820](https://commons.wikimedia.org/wiki/File:WWS_JohnDeereTractor.ogg) de Work With Sounds / Werstas, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Celui de la Volkswagen Golf IV est réglé d'après [une Passat B5 1.9 TDI](https://commons.wikimedia.org/wiki/File:Volkswagen_Passat_B5_1.9_TDI_(remapped,_185_hp)_-_engine_and_exhaust_sound_(YouTube_12P7SQ_48k4).opus), par tomeko0o3769, sous licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Les enregistrements ont servi aux mesures ; ils ne sont pas inclus dans l'application.
