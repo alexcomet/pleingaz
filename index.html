@@ -510,6 +510,9 @@ const CARS = {
     intake: [[125, 1.4, 0.9], [400, 1.8, 0.25], [950, 1.5, 0.2]],                       // renfort de l'allumage vers 125 Hz : deux vidéos en habitacle
     valveLoss: [0.52, 0.72], valveCut: [300, 400], bypass: 0.25, tailNoise: 1.0, subLevel: 0.8, valveGain: [1, 1.25],
     voices: [[60, 1.0, 2.8, 2.8], [130, 1.2, 0, 0.9], [430, 1.0, -0.5, -0.8], [2400, 0.6, -0.4, -0.4]],
+    /* Ralenti irrégulier : surtout de l'aléa d'un cycle à l'autre. Compromis : une vidéo en habitacle en montre plus (1,5 s exploitable),
+       une autre, prise dehors puis capot ouvert, en montre moins. ESTIMATION */
+    idleRough: { cycle: 0.10, cyl: [0.014, -0.02, 0.018, -0.012] },
     valveAuto: [2800, 0.6, 2300, 0.3],
     gears: [3.300, 1.944, 1.308, 0.917, 0.717], final: 3.647,                            // boîte 02J code CZL (mai 1996 à juillet 1997), chute 2→3 vérifiée sur deux vidéos
     tank: 55, mass: 1240, cd: 0.31, area: 2.1, wheelR: 0.311,                            // 1095 à 1185 kg à vide selon la source, plus le conducteur ; surface : ESTIMATION ; 195/65 R15
