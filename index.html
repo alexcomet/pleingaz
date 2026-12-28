@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Plein Gaz</title>
-<meta name="claude:search" content="Simulateur sonore de moteurs entièrement procédural, sans aucun sample : Porsche 911 (997.1) Carrera S, Honda S2000, Ford Mustang GT V8, Toyota Supra turbo et Renault Mégane dCi diesel. On fait glisser le pouce pour doser gaz et frein, on passe les six rapports, on choisit les valves d’échappement. Moteur filaire animé, compte-tours en arc, instruments sur ordinateur, fond presque noir, accent orange.">
+<meta name="claude:search" content="Simulateur sonore de moteurs entièrement procédural, sans aucun sample : Porsche 911 (997.1) Carrera S, Honda S2000, Ford Mustang GT V8, Toyota Supra turbo, Renault Mégane dCi diesel et Audi A3 TDI diesel. On fait glisser le pouce pour doser gaz et frein, on passe les rapports, on choisit les valves d’échappement. Moteur filaire animé, compte-tours en arc, instruments sur ordinateur, fond presque noir, accent orange.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -100,6 +100,7 @@ footer{grid-area:foot;color:var(--dim);font-size:12px;display:flex;flex-wrap:wra
 #body *,#list *{touch-action:pan-y}
 #find{margin:10px 14px;height:48px;padding:0 12px;font-size:16px;background:none;border:1px solid var(--line);border-radius:4px;-webkit-user-select:text;user-select:text}
 #find::placeholder{color:var(--dim);opacity:1}
+#list{grid-auto-rows:max-content}
 #list button{text-align:left;padding:10px 12px;line-height:1.35}
 #list b{display:block;font-size:15px}
 #list span{color:var(--dim);font-size:12px}
@@ -415,6 +416,37 @@ const CARS = {
     shaftK: 10000, lash: 0.12, clutchMax: 400, launchRpm: 1200,
     meshTeeth: [11, 19, 25, 30, 34, 37], ringTeeth: 43,
     exhaustLevel: 9, intakeLevel: 0.7, mechLevel: 0.10, pops: 0
+  },
+  a3tdi: {
+    name: 'Audi A3 1.9 TDI 90', short: 'Audi A3 1.9 TDI', tags: '4 cylindres en ligne diesel turbo agr allemande 8l a3 vag volkswagen 1997', intro: 'Un 4 cylindres diesel',
+    layout: 'inline', tips: 1,
+    sub: 'AGR, 4 en ligne turbo diesel, 1896\u00a0cm³, 90\u00a0ch',
+    cyl: 4, displacement: 1.896e-3, bore: 79.5, stroke: 95.5, compression: 19.5,
+    order: [1, 3, 4, 2], fireAngles: [0, 180, 360, 540],
+    bank: [0, 1, 1, 0],
+    redline: 4800, tachMax: 6000, limiterDrop: 100, idle: 900, inertia: 0.24,            // ralenti mesuré sur deux vidéos, régime maxi : le plus haut atteint sur deux vidéos ; reste : ESTIMATIONS
+    // À pleine pression. Officiels : 210 Nm à 1900, 66 kW à 4000 (158 Nm). Reste : ESTIMATION
+    torqueRpm: [0, 1000, 1500, 1900, 2500, 3000, 3500, 4000, 4500, 5000, 5400],
+    torqueNm: [130, 155, 197, 210, 204, 192, 175, 158, 122, 65, 0],
+    friction: [19, 25, 20], throttleFlow: [0.70, 2.8], manifoldVolume: 3.4e-3,
+    camRpm: 99999, camName: '', camLoss: [0, 0], camSpan: 900, freeTh: 0.45,
+    turbo: { boost: 0.9, flow: 0.235, up: 0.5, down: 0.9, whine: 0.006, dump: 0 },       // ESTIMATION
+    /* Pompe rotative et injecteurs à deux étages : pas de vraie pré-injection, l'avance du premier étage est courte. ESTIMATION
+       knock : calé sur le ralenti capot ouvert d'une vidéo d'AGR, avec sa bosse entre 1000 et 1600 Hz */
+    diesel: { droop: 0.6, level: 0.25, pilot: 5, floor: 0.012,
+      knock: [[130, 1.2, 0.7], [240, 1.4, 1.0], [520, 1.4, 1.3], [1050, 2.2, 2.8], [1550, 1.5, 1.5], [2700, 1.2, 0.6], [4500, 1.2, 0.36], [6500, 1.0, 0.04]] },
+    header: [0.26, 0.22, 0.23, 0.27], collector: [0.60, 0.62], crossover: 0.06, crossArea: 2.2,
+    muffler: [0.74, 0.76], mufflerArea: 4.2, tail: [0.42, 0.43], cylGain: [1.0, 0.94, 1.05, 0.98],
+    intake: [[125, 1.4, 0.9], [400, 1.8, 0.25], [950, 1.5, 0.2]],                       // renfort de l'allumage vers 125 Hz : deux vidéos en habitacle
+    valveLoss: [0.52, 0.72], valveCut: [300, 400], bypass: 0.25, tailNoise: 1.0, subLevel: 0.8, valveGain: [1, 1.25],
+    voices: [[60, 1.0, 2.8, 2.8], [130, 1.2, 0, 0.9], [430, 1.0, -0.5, -0.8], [2400, 0.6, -0.4, -0.4]],
+    valveAuto: [2800, 0.6, 2300, 0.3],
+    gears: [3.300, 1.944, 1.308, 0.917, 0.717], final: 3.647,                            // boîte 02J code CZL (mai 1996 à juillet 1997), chute 2→3 vérifiée sur deux vidéos
+    tank: 55, mass: 1240, cd: 0.31, area: 2.1, wheelR: 0.311,                            // 1095 à 1185 kg à vide selon la source, plus le conducteur ; surface : ESTIMATION ; 195/65 R15
+    rearShare: 0.62, cgH: -0.55, wheelbase: 2.513, mu: 1.1, wheelJ: 1.7, crr: 0.012, driveEff: 0.93,    // traction, comme la Mégane
+    shaftK: 9500, lash: 0.12, clutchMax: 350, launchRpm: 1300,
+    meshTeeth: [11, 18, 26, 32, 37], ringTeeth: 62,
+    exhaustLevel: 9, intakeLevel: 0.8, mechLevel: 0.10, pops: 0
   }
 };
 

@@ -15,12 +15,13 @@ Monte le son, touche l'écran pour démarrer, puis dose les gaz en glissant le p
 | Ford Mustang GT (2015) | Coyote, V8 crossplane atmosphérique | 4951 cm³ | 435 ch | 7000 tr/min |
 | Toyota Supra Turbo (JZA80) | 2JZ-GTE, 6 en ligne turbo | 2997 cm³ | 330 ch | 6800 tr/min |
 | Renault Mégane II 1.5 dCi 105 | K9K 732, 4 en ligne turbo diesel | 1461 cm³ | 106 ch | 4800 tr/min |
+| Audi A3 1.9 TDI 90 | AGR, 4 en ligne turbo diesel | 1896 cm³ | 90 ch | 4800 tr/min |
 
-Tous ont une boîte à six rapports. Les valeurs non officielles (inertie, frottements, longueurs d'échappement, etc.) sont marquées `ESTIMATION` dans le code.
+Tous ont une boîte à six rapports, sauf l'Audi A3, qui en a cinq. Les valeurs non officielles (inertie, frottements, longueurs d'échappement, etc.) sont marquées `ESTIMATION` dans le code.
 
 ## Fonctionnalités
 
-- **Conduite** : accélérateur et frein progressifs, embrayage, six rapports, coup de gaz automatique au rétrogradage, antipatinage. Un rapport qui mettrait le moteur en surrégime est refusé.
+- **Conduite** : accélérateur et frein progressifs, embrayage, cinq ou six rapports, coup de gaz automatique au rétrogradage, antipatinage. Un rapport qui mettrait le moteur en surrégime est refusé.
 - **Régulateur de vitesse** : de 20 à 300 km/h, par pas de 1 km/h, ou de 5 en 5 en maintenant le bouton. Freiner le coupe, mais la vitesse reste mémorisée.
 - **Valves d'échappement** : fermées, ouvertes ou automatiques selon le régime et la charge.
 - **Trois écoutes** : arrière, habitacle, moteur.
