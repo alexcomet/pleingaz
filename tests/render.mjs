@@ -114,7 +114,7 @@ console.log('— Passages, embrayage');
 regulateur() {
 const only = process.env.CAR; console.log('— Régulateur de vitesse' + (only ? ', ' + only : ''));
 const at = (s, k, c = car) => { for (let i = 0; i < 1500 && s.T[13] < k; i++) { if (s.T[1] > Math.min(5500, c.redline * .9) && !(s.T[15] & 1)) s.e.gear(s.T[12] + 1); s.run(.02, .8); } };
-for (const id of only ? [only] : []) for (const [g, v] of [[2, 50], [4, 90], [6, 130]]) { const c = CARS[id], s = started(48000, {}, c); s.e.gear(1); s.run(.6); at(s, v, c); s.e.gear(g); s.run(.7, .2); s.e.msg({ t: 'set', k: 'cruise', v });
+for (const id of only ? [only] : []) for (let [g, v] of [[2, 50], [4, 90], [6, 130]]) { const c = CARS[id], s = started(48000, {}, c); g = Math.min(g, c.gears.length); s.e.gear(1); s.run(.6); at(s, v, c); s.e.gear(g); s.run(.7, .2); s.e.msg({ t: 'set', k: 'cruise', v });
   s.run(6); let lo = 1e9, hi = 0, a = 1e9, b = 0; s.run(2, 0, (t, T) => { lo = Math.min(lo, T[13]); hi = Math.max(hi, T[13]); a = Math.min(a, T[3]); b = Math.max(b, T[3]); }); ok(lo > v - .7 && hi < v + .7 && b - a < 6, `${id} ${g}e à ${v} : ${lo.toFixed(2)}–${hi.toFixed(2)} km/h, papillon ${a.toFixed(1)}–${b.toFixed(1)} %`); 
   s.e.msg({ t: 'set', k: 'cruise', v: v + 20 }); let mx = 0; s.run(11, 0, (t, T) => mx = Math.max(mx, T[13])); ok(Math.abs(s.T[13] - v - 20) < 1 && mx < v + 22.5, `  +20 : ${s.T[13].toFixed(1)}, au plus ${mx.toFixed(1)}`); }
 if (!only) { const s = started(48000); s.e.gear(1); s.run(.6); at(s, 90); s.e.gear(4); s.run(.7); s.e.set.cruise = 90; s.run(4); s.e.ctl[2] = .3; s.run(.5); s.e.ctl[2] = 0; const k = s.T[13]; s.run(4); ok(s.e.set.cruise === 0 && s.T[13] < k - 2 && s.T[3] < 1, `frein : coupé, ${k.toFixed(0)} → ${s.T[13].toFixed(0)} km/h sans gaz`);
@@ -136,9 +136,9 @@ ok(r[1][1] < r[0][1] * .85 && r[2][1] > r[1][1], ['arrière', 'habitacle', 'comp
 for (const view of [0, 1, 2]) { let pk = 0, nan = 0; const s = started(48000, { view, valve: 1 }); s.e.gear(1); let g = 1; s.run(14, () => { if (s.T[1] > 7200 && !(s.T[15] & 1) && g < 5) s.e.gear(++g); return 1; }, (t, T, L) => { for (const v of L) { if (!(Math.abs(v) <= 1)) nan++; pk = Math.max(pk, Math.abs(v)); } }); ok(!nan && pk < .955, `accélération, écoute ${view} : crête ${pk.toFixed(2)}, NaN ${nan}`); }
 },
 vehicules() {
-console.log('— Les six autres véhicules');
+console.log('— Les sept autres véhicules');
 const held = (SR, n, c) => { const s = started(SR, {}, c); s.e.set.hold = n; s.e.set.raw = 1; return s; };
-const V = { s2000: [850, 208, 7500, 6.7], mustang: [700, 542, 4250, 5.2], supra: [680, 440, 4800, 5.65], megane: [800, 240, 2000, 11.1], m3e92: [780, 400, 3900, 4.8], golf4tdi: [830, 310, 1900, 9.6] };
+const V = { s2000: [850, 208, 7500, 6.7], mustang: [700, 542, 4250, 5.2], supra: [680, 440, 4800, 5.65], megane: [800, 240, 2000, 11.1], m3e92: [780, 400, 3900, 4.8], golf4tdi: [830, 310, 1900, 9.6], a3tdi: [900, 210, 1900, 12.4] };
 for (const id in V) if (!process.env.CAR || process.env.CAR === id) { const c = CARS[id], [idle, nm, nr, t0] = V[id], SR = 48000; console.log('  ' + c.name);
   { const s = started(SR, {}, c); let a = 0, n = 0, lo = 1e9, hi = 0; s.run(5, 0, (t, T) => { a += T[1]; n++; lo = Math.min(lo, T[1]); hi = Math.max(hi, T[1]); }); a /= n; ok(Math.abs(a - idle) < 45 && hi - lo < 160, `ralenti ${a.toFixed(0)} (de ${lo | 0} à ${hi | 0})`); }
   { const rpm = 4000, s = held(SR, rpm, c), m = spec(s.run(3), SR), h = SR / 65536, f = rpm * c.cyl / 120; let b = 0, bi = 0; for (let i = Math.round(f * .97 / h); i <= f * 1.03 / h; i++) if (m[i] > b) { b = m[i]; bi = i; } ok(Math.abs(bi * h - f) < 1.5, `allumage ${(bi * h).toFixed(1)} Hz à 4000 (attendu ${f.toFixed(1)})`); }
@@ -178,7 +178,7 @@ for (const [n, th] of [[740, 0], [1500, .1], [3000, .1], [3000, 1], [5500, 1], [
 const run = (job, flags = []) => new Promise(r => { const [name, CAR = ''] = job.split(':'), p = spawn(process.execPath, [...flags, fileURLToPath(import.meta.url), '--' + name, ...(wav ? [wav] : [])], { env: { ...process.env, CAR } }); let o = ''; p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('close', c => { process.stdout.write(o); r(c); }); });
 if (only) { for (const n of only.split(',')) sections[n](); process.exit(bad ? 1 : 0); }
 else {
-  const q = Object.keys(sections).filter(n => n !== 'cout' && n !== 'vehicules'); q.unshift('vehicules:s2000', 'vehicules:mustang', 'vehicules:supra', 'vehicules:megane', 'vehicules:m3e92', 'vehicules:golf4tdi', ...Object.keys(CARS).map(id => 'regulateur:' + id)); let ko = 0; const t = performance.now();
+  const q = Object.keys(sections).filter(n => n !== 'cout' && n !== 'vehicules'); q.unshift('vehicules:s2000', 'vehicules:mustang', 'vehicules:supra', 'vehicules:megane', 'vehicules:m3e92', 'vehicules:golf4tdi', 'vehicules:a3tdi', ...Object.keys(CARS).map(id => 'regulateur:' + id)); let ko = 0; const t = performance.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(6, os.cpus().length)) }, async () => { while (q.length) { const c = await run(q.shift()); if (c) ko++; } }));
   if (await run('cout', ['--expose-gc', '--max-semi-space-size=128', '--min-semi-space-size=128'])) ko++;
   console.log(`\n${ko ? ko + ' section(s) en échec' : 'Tout passe'} (${((performance.now() - t) / 1000).toFixed(0)} s)`); process.exit(ko ? 1 : 0);
