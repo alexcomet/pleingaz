@@ -1057,11 +1057,12 @@ const RANGES = [['Son'], ['vol', 'Volume', 0, 1, 0.01, pct], ['gEx', 'Échappeme
   ['Route'], ['grip', 'Adhérence', 0.3, 1.5, 0.05, pct], ['shift', 'Durée de passage', 0.08, 0.7, 0.02, v => Math.round(v * 1000) + ' ms']];
 const OWN = ['pops', 'camRpm', 'idle', 'inertia'];      // réglages propres à chaque véhicule
 const DEF = { curve: 1, slide: 1, phone: matchMedia('(pointer:coarse)').matches ? 1 : 0, vol: 0.8, valve: 2, view: 0, blip: 1, tc: 1, gEx: 1, gIn: 1, gMe: 1, gTr: 1, gWi: 1, grip: 1, shift: 0.3 };
-let odo = 0;      // compteur kilométrique, en km, commun à tous les véhicules
+const odo = {};      // compteur kilométrique, en km, par véhicule
 let carId = 'c997', own = {}; const pref = {}, tank = {};      // tank : litres restants, par véhicule ; plein par défaut
 { let p = {}; try { p = JSON.parse(localStorage.getItem('pleingaz') || '{}') || {}; } catch (e) {}
   if (Object.hasOwn(CARS, p.id)) carId = p.id; if (p.own && typeof p.own === 'object') own = p.own;
-  if (Number.isFinite(p.km) && p.km > 0) odo = p.km;
+  const km = Number.isFinite(p.km) ? { [carId]: p.km } : p.km || {};      // ancien compteur commun : attribué au véhicule choisi
+  for (const k in CARS) odo[k] = Number.isFinite(km[k]) ? Math.max(0, km[k]) : 0;
   for (const k in CARS) { const v = p.tank && p.tank[k]; tank[k] = Number.isFinite(v) ? Math.min(CARS[k].tank, Math.max(0, v)) : CARS[k].tank; }
   car = CARS[carId]; for (const k of OWN) DEF[k] = car[k]; for (const k in DEF) pref[k] = Number.isFinite(p[k]) ? p[k] : DEF[k]; }
 const save = () => { try { localStorage.setItem('pleingaz', JSON.stringify({ ...pref, id: carId, own, tank, km: odo })); } catch (e) {} };
@@ -1303,8 +1304,8 @@ function paintCruise() {
   const b = $('ccb'), s = performance.now() < cc.until ? cc.note : cc.v ? cc.v + ' km/h' : '–';
   put($('ccv'), s); if (b.getAttribute('aria-pressed') !== String(cc.on)) b.setAttribute('aria-pressed', cc.on);
 }
-tap($('odo'), () => { $('odo').blur(); odo = 0; save(); paintOdo(); });
-function paintOdo() { put($('km'), nf(odo, odo < 1000 ? 1 : 0) + ' km'); }
+tap($('odo'), () => { $('odo').blur(); odo[carId] = 0; save(); paintOdo(); });
+function paintOdo() { const v = odo[carId]; put($('km'), nf(v, v < 1000 ? 1 : 0) + ' km'); }
 const paints = []; let paintTank;
 function setTank(v) { tank[carId] = v; save(); for (const f of paints) f(); }
 function setPref(k, v) { pref[k] = v; apply(k); save(); for (const f of paints) f(); }
@@ -1570,7 +1571,7 @@ function readTele() {
 let fuelT = 0, saveT = 0, dry = false;
 function fuel(dt, t) {
   if (tel.run) { const q = tel.lph * dt / 3600; tank[carId] = Math.max(0, tank[carId] - q); trip.l += q; trip.km += tel.kmh * dt / 3600; }
-  if (ctx && ctx.state === 'running') odo += tel.kmh * dt / 3600;      // même moteur coupé, tant que la voiture roule
+  if (ctx && ctx.state === 'running') odo[carId] += tel.kmh * dt / 3600;      // même moteur coupé, tant que la voiture roule
   /* réservoir vide : le moteur s'arrête */
   if (tank[carId] > 0) dry = false; else if (tel.run && !dry) { dry = true; send({ t: 'stop' }); setTank(0); }
   if (t - fuelT < 250) return; fuelT = t; paintOdo();
