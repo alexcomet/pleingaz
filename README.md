@@ -25,6 +25,7 @@ Tous ont une boîte à six rapports, sauf l'Audi A3, qui en a cinq. Les valeurs 
 
 - **Conduite** : accélérateur et frein progressifs, embrayage, cinq ou six rapports, coup de gaz automatique au rétrogradage, antipatinage. Un rapport qui mettrait le moteur en surrégime est refusé.
 - **Régulateur de vitesse** : de 20 à 300 km/h, par pas de 1 km/h, ou de 5 en 5 en maintenant le bouton. Freiner le coupe, mais la vitesse reste mémorisée.
+- **Compteur kilométrique** : distance parcourue, tous véhicules confondus, à côté du régulateur. Toucher le compteur le remet à 0.
 - **Valves d'échappement** : fermées, ouvertes ou automatiques selon le régime et la charge.
 - **Trois écoutes** : arrière, habitacle, moteur.
 - **Carburant** : consommation instantanée et moyenne, réservoir qui se vide, panne sèche.
@@ -32,7 +33,7 @@ Tous ont une boîte à six rapports, sauf l'Audi A3, qui en a cinq. Les valeurs 
 - **Instruments sur grand écran** : ordre d'allumage, état du moteur, spectre, oscilloscope, régime en fonction de la vitesse.
 - **Réglages** : courbe d'accélérateur, volume de chaque source sonore, crépitements, ralenti, inertie du volant moteur, adhérence, durée de passage des rapports, rendu pour téléphone ou pour casque et enceintes.
 
-Les réglages, le véhicule choisi et le niveau d'essence sont conservés dans le navigateur (`localStorage`).
+Les réglages, le véhicule choisi, le niveau d'essence de chaque véhicule et le compteur kilométrique sont conservés dans le navigateur (`localStorage`).
 
 ## Commandes
 
