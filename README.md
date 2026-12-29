@@ -2,7 +2,7 @@
 
 Simulateur sonore de moteurs, dans une seule page web. Le son est calculé en direct, allumage par allumage, sans aucun sample.
 
-**Essayer : https://claude.ai/code/artifact/5264565c-302f-41f3-add4-fe7f1b712ac8**
+**Essayer : https://alexcomet.github.io/pleingaz/**
 
 Monte le son, touche l'écran pour démarrer, puis dose les gaz en glissant le pouce sur la pédale. Un casque ou des enceintes rendent mieux les graves.
 
